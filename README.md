@@ -52,3 +52,7 @@ Bez Gradle. Potrzebne: JDK 17+ (`javac` w `PATH`) oraz Android SDK z `build-tool
     ./build.sh install    # buduje i instaluje przez adb
 
 Przy pierwszym budowaniu powstaje lokalny klucz `debug.keystore`. APK podpisany innym kluczem nie zaktualizuje wersji z Releases, trzeba ją najpierw odinstalować.
+
+## Licencja
+
+[MIT](LICENSE)
