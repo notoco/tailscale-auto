@@ -55,6 +55,10 @@ Bez Gradle. Potrzebne: JDK 17+ (`javac` w `PATH`) oraz Android SDK z `build-tool
 
 Przy pierwszym budowaniu powstaje lokalny klucz `debug.keystore`. APK podpisany innym kluczem nie zaktualizuje wersji z Releases, trzeba ją najpierw odinstalować.
 
+## Autorzy ikon
+
+Ikony: [Tabler Icons](https://tabler.io/icons) (MIT, Copyright (c) 2020-2026 Paweł Kuna). Kolory i kształty są zgodne ze wspólnym stylem moich aplikacji; dostępne są motywy System / Jasny / Ciemny.
+
 ## Licencja
 
 [MIT](LICENSE)

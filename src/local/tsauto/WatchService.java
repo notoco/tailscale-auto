@@ -165,7 +165,7 @@ public class WatchService extends Service {
 
     private Notification notification(String text) {
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.icon)
+                .setSmallIcon(R.drawable.home)
                 .setContentTitle("Tailscale Auto")
                 .setContentText(text)
                 .setOngoing(true)

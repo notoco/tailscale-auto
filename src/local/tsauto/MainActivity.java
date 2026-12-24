@@ -3,25 +3,27 @@ package local.tsauto;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Bundle;
-import android.os.PowerManager;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.Window;
-import android.provider.Settings;
 import android.widget.*;
 import java.util.*;
 
-/** One screen: tick the Wi-Fi networks on which Tailscale should be off. None ticked = app idle. */
+/** One screen: tick the Wi-Fi networks on which Tailscale should be off. None ticked = app idle.
+ *  Look: see DESIGN.md (green palette, AMOLED black, rounded tiles, Tabler icons). */
 public class MainActivity extends Activity {
     private static final String FINE = "android.permission.ACCESS_FINE_LOCATION";
     private static final String BACKGROUND = "android.permission.ACCESS_BACKGROUND_LOCATION";
 
+    private boolean dark;
+    private int back, card, ink, soft, line, accent, onAccent, container; // palette
     private LinearLayout hero;
     private ImageView icon;
     private TextView title, detail;
@@ -63,76 +65,94 @@ public class MainActivity extends Activity {
         Set<String> all = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         all.addAll(prefs.getStringSet("known", Set.of()));
         all.addAll(home);
-        boolean dark = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
-        int back = dark ? 0xFF0E1116 : 0xFFF3F5F9;
-        int card = dark ? 0xFF1A1F27 : 0xFFFFFFFF;
-        int text = dark ? 0xFFECEFF4 : 0xFF161A20;
-        int muted = dark ? 0xFF8B94A3 : 0xFF697282;
+
+        int theme = prefs.getInt("theme", 0); // 0 system, 1 light, 2 dark
+        dark = theme == 2 || theme == 0 && (getResources().getConfiguration().uiMode & 0x30) == 0x20;
+        back = dark ? 0xFF000000 : 0xFFF2F6F0;
+        card = dark ? 0xFF121A14 : 0xFFFFFFFF;
+        ink = dark ? 0xFFE9EFE8 : 0xFF18211B;
+        soft = dark ? 0xFF9EADA1 : 0xFF58655C;
+        line = dark ? 0xFF29332B : 0xFFE1E8DF;
+        accent = dark ? 0xFFA4DC9F : 0xFF2F7040;
+        onAccent = dark ? 0xFF10240F : 0xFFFFFFFF;
+        container = dark ? 0xFF24402C : 0xFFD8ECD6;
 
         LinearLayout page = column();
         page.setPadding(dp(20), dp(28), dp(20), dp(28));
-        label(page, "Tailscale Auto", 15, muted).setPadding(dp(4), 0, 0, dp(14));
+        TextView name = label(page, "Tailscale Auto", 28, ink);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setPadding(dp(4), 0, 0, dp(16));
 
         hero = column();
         hero.setPadding(dp(24), dp(24), dp(24), dp(24));
         page.addView(hero);
         icon = new ImageView(this);
         icon.setPadding(dp(14), dp(14), dp(14), dp(14));
-        icon.setBackground(box(0x33FFFFFF, 32));
-        hero.addView(icon, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        title = label(hero, "", 30, Color.WHITE);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        hero.addView(icon, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        title = label(hero, "", 28, ink);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setPadding(0, dp(20), 0, dp(4));
-        detail = label(hero, "", 15, 0xDDFFFFFF);
+        detail = label(hero, "", 15, soft);
+        detail.setLineSpacing(0, 1.5f);
         showStatus();
 
         boolean paused = prefs.getLong("pauseUntil", 0) > System.currentTimeMillis();
-        TextView pause = label(page, paused ? "Wznów automatykę" : "Pauza na godzinę", 16, text);
-        pause.setGravity(Gravity.CENTER);
+        TextView pause = pill(paused ? "Wznów automatykę" : "Pauza na godzinę", paused ? accent : container,
+                paused ? onAccent : accent, 28, 0);
+        pause.setTypeface(Typeface.DEFAULT_BOLD);
         pause.setPadding(0, dp(16), 0, dp(16));
-        pause.setBackground(box(card, 28));
-        ((LinearLayout.LayoutParams) pause.getLayoutParams()).topMargin = dp(12);
+        page.addView(pause, margins(12, 0));
         pause.setOnClickListener(v -> {
             prefs.edit().putLong("pauseUntil", paused ? 0 : System.currentTimeMillis() + 3_600_000).apply();
             show();
         });
 
-        label(page, "WI-FI BEZ TAILSCALE", 12, muted).setPadding(dp(4), dp(28), 0, dp(10));
-        LinearLayout group = column();
-        group.setBackground(box(card, 24));
-        group.setPadding(dp(20), dp(6), dp(16), dp(6));
-        page.addView(group);
-        // Selected networks first.
+        label(page, "WI-FI BEZ TAILSCALE", 12, soft).setPadding(dp(4), dp(28), 0, dp(10));
+        // Selected networks first; every network is its own tile.
         List<String> sorted = new ArrayList<>(all);
         sorted.sort(Comparator.comparing(ssid -> !home.contains(ssid)));
         for (String ssid : sorted) {
-            Switch row = new Switch(this);
-            row.setText(ssid);
-            row.setTextSize(16);
-            row.setTextColor(text);
-            row.setMinHeight(dp(60));
-            row.setThumbTintList(null);
-            row.setTrackTintList(null);
-            GradientDrawable thumb = box(Color.WHITE, 12);
-            thumb.setSize(dp(24), dp(24));
-            row.setThumbDrawable(new InsetDrawable(thumb, dp(3)));
-            GradientDrawable track = box(0, 15);
-            track.setSize(dp(52), dp(30));
-            track.setColor(new ColorStateList(
-                    new int[][]{{android.R.attr.state_checked}, {}},
-                    new int[]{0xFF3B6EF5, dark ? 0xFF3A424F : 0xFFCBD1DC}));
-            row.setTrackDrawable(track);
-            row.setSwitchMinWidth(dp(52));
-            row.setBackground(null);
-            row.setChecked(home.contains(ssid));
-            row.setOnCheckedChangeListener((v, checked) -> {
+            LinearLayout tile = new LinearLayout(this);
+            tile.setGravity(Gravity.CENTER_VERTICAL);
+            tile.setBackground(box(card, 20, line));
+            tile.setPadding(dp(16), dp(12), dp(14), dp(12));
+            ImageView wifi = glyph(R.drawable.wifi, home.contains(ssid) ? accent : soft);
+            tile.addView(wifi, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView text = label(null, ssid, 16, ink);
+            text.setPadding(dp(14), 0, dp(8), 0);
+            tile.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+            Switch toggle = new Switch(this);
+            style(toggle);
+            toggle.setChecked(home.contains(ssid));
+            toggle.setOnCheckedChangeListener((v, checked) -> {
                 if (checked) home.add(ssid); else home.remove(ssid);
                 prefs.edit().putStringSet("home", new HashSet<>(home)).apply();
+                wifi.setImageTintList(ColorStateList.valueOf(checked ? accent : soft));
                 showStatus();
                 startForegroundService(new Intent(this, WatchService.class));
             });
-            group.addView(row);
+            tile.addView(toggle);
+            tile.setOnClickListener(v -> toggle.toggle());
+            page.addView(tile, margins(0, 8));
         }
+
+        label(page, "MOTYW", 12, soft).setPadding(dp(4), dp(28), 0, dp(10));
+        LinearLayout chips = new LinearLayout(this);
+        String[] themes = {"System", "Jasny", "Ciemny"};
+        for (int i = 0; i < themes.length; i++) {
+            int chosen = i;
+            TextView chip = i == theme ? pill(themes[i], container, accent, 14, 0) : pill(themes[i], card, soft, 14, line);
+            chip.setPadding(0, dp(12), 0, dp(12));
+            chip.setOnClickListener(v -> {
+                prefs.edit().putInt("theme", chosen).apply();
+                show();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(i == 0 ? 0 : dp(4), 0, i == 2 ? 0 : dp(4), 0);
+            chips.addView(chip, lp);
+        }
+        page.addView(chips);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(back);
         scroll.setFitsSystemWindows(true);
@@ -145,7 +165,7 @@ public class MainActivity extends Activity {
         if (!home.isEmpty()) startForegroundService(new Intent(this, WatchService.class));
     }
 
-    /** Turns the service's status line ("Place · VPN state\nnetwork") into the coloured card. */
+    /** Turns the service's status line ("Place · VPN state\nnetwork") into the card. */
     private void showStatus() {
         boolean empty = prefs().getStringSet("home", Set.of()).isEmpty();
         String s = empty ? "Wybierz sieć\nZaznacz domowe Wi-Fi poniżej"
@@ -156,13 +176,17 @@ public class MainActivity extends Activity {
         detail.setText(head.length > 1 ? head[1] + (lines.length > 1 ? "  ·  " + lines[1] : "")
                 : lines.length > 1 ? lines[1] : "Tailscale bez zmian");
         boolean paused = s.startsWith("Pauza"), atHome = s.startsWith("W domu");
-        icon.setImageResource(paused ? R.drawable.pause : atHome ? R.drawable.home : R.drawable.shield);
-        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                paused || empty ? new int[]{0xFF6B7280, 0xFF414855}
-                        : atHome ? new int[]{0xFF12A878, 0xFF0B6E73}
-                        : new int[]{0xFF4F7CFF, 0xFF6A3FD0});
-        shape.setCornerRadius(dp(32));
-        hero.setBackground(shape);
+        // Tailscale on (away) is the strong state, off at home the calm one, paused/idle neutral.
+        int fill, fg, sub, disc, glyph;
+        if (paused || empty) { fill = card; fg = ink; sub = soft; disc = line; glyph = soft; }
+        else if (atHome) { fill = container; fg = ink; sub = soft; disc = accent; glyph = onAccent; }
+        else { fill = accent; fg = onAccent; sub = onAccent & 0xFFFFFF | 0xCC000000; disc = onAccent & 0xFFFFFF | 0x33000000; glyph = onAccent; }
+        icon.setImageResource(paused ? R.drawable.pause : empty ? R.drawable.wifi : atHome ? R.drawable.home : R.drawable.shield);
+        icon.setImageTintList(ColorStateList.valueOf(glyph));
+        icon.setBackground(box(disc, 28, 0));
+        title.setTextColor(fg);
+        detail.setTextColor(sub);
+        hero.setBackground(box(fill, 28, fill == card ? line : 0));
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("cfg", MODE_PRIVATE); }
@@ -175,11 +199,19 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    private GradientDrawable box(int color, int radius) {
+    /** Rounded rectangle; stroke 0 = no outline. */
+    private GradientDrawable box(int color, int radius, int stroke) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(dp(radius));
+        if (stroke != 0) shape.setStroke(dp(1), stroke);
         return shape;
+    }
+
+    private LinearLayout.LayoutParams margins(int top, int bottom) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, dp(top), 0, dp(bottom));
+        return lp;
     }
 
     private TextView label(LinearLayout parent, String s, int size, int color) {
@@ -187,8 +219,38 @@ public class MainActivity extends Activity {
         v.setText(s);
         v.setTextSize(size);
         v.setTextColor(color);
-        parent.addView(v, new LinearLayout.LayoutParams(-1, -2));
+        if (parent != null) parent.addView(v, new LinearLayout.LayoutParams(-1, -2));
         return v;
+    }
+
+    private TextView pill(String s, int fill, int color, int radius, int stroke) {
+        TextView v = label(null, s, 15, color);
+        v.setGravity(Gravity.CENTER);
+        v.setBackground(box(fill, radius, stroke));
+        return v;
+    }
+
+    private ImageView glyph(int res, int color) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res);
+        v.setImageTintList(ColorStateList.valueOf(color));
+        return v;
+    }
+
+    private void style(Switch s) {
+        int[][] checked = {{android.R.attr.state_checked}, {}};
+        GradientDrawable thumb = box(0, 12, 0);
+        thumb.setSize(dp(24), dp(24));
+        thumb.setColor(new ColorStateList(checked, new int[]{onAccent, soft}));
+        GradientDrawable track = box(0, 15, 0);
+        track.setSize(dp(52), dp(30));
+        track.setColor(new ColorStateList(checked, new int[]{accent, line}));
+        s.setThumbTintList(null);
+        s.setTrackTintList(null);
+        s.setThumbDrawable(new InsetDrawable(thumb, dp(3)));
+        s.setTrackDrawable(track);
+        s.setSwitchMinWidth(dp(52));
+        s.setBackground(null);
     }
 
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) { show(); }

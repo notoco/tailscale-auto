@@ -55,6 +55,10 @@ No Gradle. You need JDK 17+ (`javac` on `PATH`) and the Android SDK with `build-
 
 The first build creates a local `debug.keystore`. An APK signed with a different key cannot update the version from Releases; uninstall that one first.
 
+## Credits
+
+Icons: [Tabler Icons](https://tabler.io/icons) (MIT, Copyright (c) 2020-2026 Paweł Kuna). Colours and shapes follow a shared style guide; the app has System / Light / Dark themes.
+
 ## License
 
 [MIT](LICENSE)
