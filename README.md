@@ -18,7 +18,7 @@ The app's interface is in Polish.
 
 ## Requirements
 
-- Android 12 or newer (tested only on Android 16, Nothing phone).
+- Android 12 or newer (tested only on Android 16).
 - The Tailscale app, installed, signed in and already allowed to set up a VPN.
 
 ## Installation

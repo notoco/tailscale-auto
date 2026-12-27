@@ -18,7 +18,7 @@ Interfejs aplikacji jest po polsku.
 
 ## Wymagania
 
-- Android 12 lub nowszy (sprawdzone tylko na Androidzie 16, telefon Nothing).
+- Android 12 lub nowszy (sprawdzone tylko na Androidzie 16).
 - Zainstalowana i zalogowana aplikacja Tailscale ze zgodą na VPN.
 
 ## Instalacja
