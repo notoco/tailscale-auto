@@ -57,7 +57,7 @@ The first build creates a local `debug.keystore`. An APK signed with a different
 
 ## Credits
 
-Icons: [Tabler Icons](https://tabler.io/icons) (MIT, Copyright (c) 2020-2026 Paweł Kuna). Colours and shapes follow a shared style guide; the app has System / Light / Dark themes.
+Icons: [Tabler Icons](https://tabler.io/icons) (MIT, Copyright (c) 2020-2026 Paweł Kuna). Colours and shapes follow a shared style guide; the app has System / Light / Dark themes, 18 accent colours, a text size setting and a backup (save / restore to a file) in Settings.
 
 ## License
 

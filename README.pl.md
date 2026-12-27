@@ -57,7 +57,7 @@ Przy pierwszym budowaniu powstaje lokalny klucz `debug.keystore`. APK podpisany 
 
 ## Autorzy ikon
 
-Ikony: [Tabler Icons](https://tabler.io/icons) (MIT, Copyright (c) 2020-2026 Paweł Kuna). Kolory i kształty są zgodne ze wspólnym stylem moich aplikacji; dostępne są motywy System / Jasny / Ciemny.
+Ikony: [Tabler Icons](https://tabler.io/icons) (MIT, Copyright (c) 2020-2026 Paweł Kuna). Kolory i kształty są zgodne ze wspólnym stylem moich aplikacji; dostępne są motywy System / Jasny / Ciemny, 18 kolorów akcentu, wielkość tekstu i kopia zapasowa (zapis / odczyt z pliku) w Ustawieniach.
 
 ## Licencja
 
